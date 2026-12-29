@@ -58,6 +58,20 @@ footer,.free-mode footer,.traveling footer{background:rgba(17,23,17,.98);opacity
 .cv-link{margin-left:24px}@media(max-width:650px){.cv-link{margin-left:14px}}
 
 /* Research-led landing page; navigation lives in the header, not a bottom bar. */
+/* At the research destination the fractal is the subject, not a backdrop. */
+.research-mode .shade{background:linear-gradient(180deg,#10150fc9,transparent 95px)}
+.research-mode #window{position:fixed;right:clamp(12px,2.5vw,42px);bottom:clamp(12px,2.5vh,30px);margin:0;padding:0;width:min(400px,38vw);height:min(365px,calc(100dvh - 110px))}
+.research-mode #panel-content{padding:16px 20px;background:#111811f5;box-shadow:none}
+.research-mode #panel-content h2{font-size:clamp(23px,2vw,28px);letter-spacing:-.9px}
+.research-mode #panel-content p:not(.panel-lead),.research-mode #panel-content .panel-lead{font-size:15px;line-height:1.45}
+.research-mode #panel-content .panel-link{margin-right:12px}
+.research-mode #window>.back{background:#151b13f2;padding:8px 14px;border:1px solid #444c39;border-bottom:0}
+@media(max-width:650px){
+ .research-mode #window{width:calc(100% - 24px);height:min(36dvh,300px);right:12px;bottom:max(10px,env(safe-area-inset-bottom))}
+ .research-mode #panel-content{padding:10px 14px}
+ .research-mode #panel-content h2{font-size:22px}
+ .research-mode #panel-content p:not(.panel-lead),.research-mode #panel-content .panel-lead{font-size:14px}
+}
 nav .motion-toggle{font-size:11px;white-space:nowrap;color:#c3cbb9;border:1px solid #526047;padding:8px}
 #intro .research-summary{max-width:440px;font-size:16px;line-height:1.6;margin-bottom:12px}
 #intro .intro-identity{max-width:440px;color:#eee9dc}
