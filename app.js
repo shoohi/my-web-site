@@ -1,5 +1,5 @@
 const canvas=document.getElementById('fractal');
-const gl=canvas.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'});
+let gl;try{gl=canvas.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'});}catch{}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const {anchors,overview,project,destination,interpolate,rubberScale,panBounds,rubberPan,edgeSpring}=FractalCamera;
 let noMotion=reduce.matches, current='home', animation=0, flight=null;
@@ -8,6 +8,7 @@ const destinations={home:true,work:true,free:true,about:true,contact:true,...anc
 let renderFractal=()=>{};
 function positionMarkers(){
   document.querySelectorAll('.portal').forEach(marker=>{
+    if(!anchors[marker.dataset.view]){marker.classList.add('offscreen');return;}
     const point=project(anchors[marker.dataset.view],camera,innerWidth,innerHeight);
     marker.style.left=point.x+'px';marker.style.top=point.y+'px';
     marker.classList.toggle('tracked',!!flight&&marker.dataset.view===flight.view);
@@ -25,6 +26,29 @@ function render(){renderFractal();positionMarkers();
   document.getElementById('free-zoom').textContent=zoom;
   if(flight)document.getElementById('journey-label').textContent=(anchors[flight.view]?.label||(flight.view==='home'?'Returning to overview':'Selected work'))+' · '+zoom;
 }
+function useSoftwareRenderer(){
+  // Keep the original canvas as the interaction surface, even after GPU loss.
+  const surface=document.createElement('canvas');
+  surface.setAttribute('aria-hidden','true');
+  surface.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0';
+  canvas.before(surface);canvas.style.opacity='0';
+  const ctx=surface.getContext('2d');if(!ctx)return;
+  let last='',frame=0;
+  function draw(){
+    frame=0;
+    const w=Math.min(innerWidth,flight?240:640),h=Math.max(1,Math.round(w*innerHeight/innerWidth));
+    const key=[camera.x,camera.y,camera.scale,w,h].join(':');if(key===last)return;last=key;
+    surface.width=w;surface.height=h;const img=ctx.createImageData(w,h),d=img.data;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      let a=camera.x+(x+.5-w/2)*camera.scale/h,b=camera.y-(y+.5-h/2)*camera.scale/h,n=0;
+      while(n<110&&a*a+b*b<256){const next=a*a-b*b-.745;b=2*a*b+.186;a=next;n++}
+      const t=n===110?0:Math.min(1,n/12)*Math.pow(.5+.5*Math.cos((n+1-Math.log2(Math.max(1,Math.log2(Math.max(1,a*a+b*b)))))*.295),2);
+      const k=4*(y*w+x);d[k]=14+222*t;d[k+1]=18+170*t;d[k+2]=13+97*t;d[k+3]=255;
+    }
+    ctx.putImageData(img,0,0);
+  }
+  renderFractal=()=>{if(!frame)frame=requestAnimationFrame(draw)};renderFractal();
+}
 if(gl){
 const vertex='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const fragment=`precision highp float;uniform vec2 resolution;uniform vec2 center;uniform float scale;
@@ -38,8 +62,9 @@ float vignette=1.-.22*length(uv);gl_FragColor=vec4(col*vignette,1.);}`;
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 try{const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Fractal shader could not link');gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);const a=gl.getAttribLocation(program,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);const res=gl.getUniformLocation(program,'resolution'),center=gl.getUniformLocation(program,'center'),scale=gl.getUniformLocation(program,'scale');
 renderFractal=()=>{const ratio=Math.min(devicePixelRatio,1.25);const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}gl.uniform2f(res,w,h);gl.uniform2f(center,camera.x,camera.y);gl.uniform1f(scale,camera.scale);gl.drawArrays(gl.TRIANGLES,0,6);};render();
-}catch(e){canvas.style.display='none';}
-}
+canvas.addEventListener('webglcontextlost',useSoftwareRenderer,{once:true});
+}catch(e){useSoftwareRenderer();}
+}else{useSoftwareRenderer();}
 const tags=a=>'<div class="tags">'+a.map(x=>'<span>'+x+'</span>').join('')+'</div>';
 const panels={
 contact:`<div class="panel-kicker">LET’S CONNECT</div><h2 id="panel-title">Reach out.</h2><p class="panel-lead">Interested in working together? I’d love to hear about student opportunities and collaborations in data science, machine learning, and audio.</p><a class="contact-link" href="mailto:shahar.lando@gmail.com"><span><small>EMAIL</small><strong>shahar.lando@gmail.com</strong></span><b aria-hidden="true">↗</b></a><a class="contact-link" href="https://github.com/shoohi" target="_blank" rel="noopener noreferrer"><span><small>GITHUB</small><strong>shoohi</strong><em>Code, projects, and experiments</em></span><b aria-hidden="true">↗</b></a><a class="contact-link" href="https://www.linkedin.com/in/shahar-lando" target="_blank" rel="noopener noreferrer"><span><small>LINKEDIN</small><strong>Shahar Lando</strong><em>Professional background and connections</em></span><b aria-hidden="true">↗</b></a><a class="contact-link" href="./shahar-lando-cv.pdf" target="_blank" rel="noopener noreferrer"><span><small>CV / PDF</small><strong>Shahar Lando - CV</strong><em>Experience, skills, and selected projects</em></span><b aria-hidden="true">↗</b></a><p class="contact-note">Based in Israel · Data Science student at Afeka · Background in sound design</p>`,
