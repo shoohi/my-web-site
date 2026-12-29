@@ -1,5 +1,5 @@
 const canvas=document.getElementById('fractal');
-let gl;try{gl=canvas.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'});}catch{}
+let gl;try{gl=canvas.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power',preserveDrawingBuffer:true});}catch{}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const {anchors,overview,project,destination,interpolate,rubberScale,panBounds,rubberPan,edgeSpring}=FractalCamera;
 let noMotion=reduce.matches, current='home', animation=0, flight=null;
@@ -28,10 +28,9 @@ function render(){renderFractal();positionMarkers();
 }
 function useSoftwareRenderer(){
   // Keep the original canvas as the interaction surface, even after GPU loss.
-  const surface=document.createElement('canvas');
+  const surface=gl?document.createElement('canvas'):canvas;
   surface.setAttribute('aria-hidden','true');
-  surface.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0';
-  canvas.before(surface);canvas.style.opacity='0';
+  if(surface!==canvas){surface.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0';canvas.before(surface);canvas.style.opacity='0';}
   const ctx=surface.getContext('2d');if(!ctx)return;
   let last='',frame=0;
   function draw(){
@@ -47,7 +46,7 @@ function useSoftwareRenderer(){
     }
     ctx.putImageData(img,0,0);
   }
-  renderFractal=()=>{if(!frame)frame=requestAnimationFrame(draw)};renderFractal();
+  renderFractal=()=>{if(!frame)frame=requestAnimationFrame(draw)};draw();
 }
 if(gl){
 const vertex='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
@@ -113,7 +112,7 @@ function fly(view,previous,focus){
   if(viaHome)legs.push({from,to:home,anchor:anchors[previous]||from,duration:2000});
   legs.push({from:viaHome?home:from,to,anchor:target,duration:2000});
   flight={view,focus,legs,leg:0,start:performance.now()};
-  if(noMotion||!gl||(Math.abs(from.scale-to.scale)<1e-10&&Math.abs(from.x-to.x)<1e-10&&Math.abs(from.y-to.y)<1e-10)){finishFlight();return;}
+  if(noMotion||(Math.abs(from.scale-to.scale)<1e-10&&Math.abs(from.x-to.x)<1e-10&&Math.abs(from.y-to.y)<1e-10)){finishFlight();return;}
   document.body.classList.add('traveling');journey.hidden=false;
   function frame(now){
     if(!flight)return;
