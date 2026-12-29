@@ -1,7 +1,7 @@
 /* Shared complex-plane coordinates for rendering, markers, and camera travel. */
 (function(root){
   const anchors={
-    research:{x:-0.320780,y:-0.435305,scale:.0002,label:'Neural weight dynamics'},
+    research:{x:-0.2708483102,y:-0.5391035062,scale:.0002,label:'Neural weight dynamics'},
     audio:{x:.32222,y:.438005,scale:.0002,label:'AudioDNA'},
     behavior:{x:.90237,y:-.17546,scale:.0002,label:'Behavioral experiments'}
   };
