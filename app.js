@@ -35,20 +35,12 @@ function useSoftwareRenderer(){
   let last='',frame=0;
   function draw(){
     frame=0;
-    const detailed=!flight&&current==='research';
-    const w=Math.min(innerWidth,flight?240:detailed?1100:640),h=Math.max(1,Math.round(w*innerHeight/innerWidth));
+    const w=Math.min(innerWidth,flight?240:640),h=Math.max(1,Math.round(w*innerHeight/innerWidth));
     const key=[camera.x,camera.y,camera.scale,w,h].join(':');if(key===last)return;last=key;
     surface.width=w;surface.height=h;const img=ctx.createImageData(w,h),d=img.data;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       let a=camera.x+(x+.5-w/2)*camera.scale/h,b=camera.y-(y+.5-h/2)*camera.scale/h,n=0;
-      const cap=detailed?450:110;
-      while(n<cap&&a*a+b*b<256){const next=a*a-b*b-.745;b=2*a*b+.186;a=next;n++}
-      if(detailed){
-        const sm=n-Math.log2(Math.max(1,Math.log2(Math.max(1,a*a+b*b))));
-        const band=n>=cap?0:.5+.5*Math.cos(sm*.047*6.2831),light=band**2.5,cream=.85*band**14;
-        const k=4*(y*w+x);d[k]=22+174*light+(246-22-174*light)*cream;
-        d[k+1]=29+103*light+(227-29-103*light)*cream;d[k+2]=19+45*light+(168-19-45*light)*cream;d[k+3]=255;continue;
-      }
+      while(n<110&&a*a+b*b<256){const next=a*a-b*b-.745;b=2*a*b+.186;a=next;n++}
       const t=n===110?0:Math.min(1,n/12)*Math.pow(.5+.5*Math.cos((n+1-Math.log2(Math.max(1,Math.log2(Math.max(1,a*a+b*b)))))*.295),2);
       const k=4*(y*w+x);d[k]=14+222*t;d[k+1]=18+170*t;d[k+2]=13+97*t;d[k+3]=255;
     }
@@ -144,7 +136,6 @@ function navigate(view,focus=true,immediate=false){
   const previous=current;current=view;
   stopZoomReturn();
   document.body.classList.toggle('about-mode',view==='about');
-  document.body.classList.toggle('research-mode',view==='research');
   document.body.classList.toggle('contact-mode',view==='contact');
   document.getElementById('about-photo').hidden=view!=='about';
   pointers.clear();document.body.classList.remove('dragging');
